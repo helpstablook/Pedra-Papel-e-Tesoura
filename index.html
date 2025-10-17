@@ -1,0 +1,334 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Pedra, Papel ou Tesoura — Modernizado</title>
+  <meta name="description" content="Jogo moderno de Pedra, Papel e Tesoura — copie e cole em um arquivo HTML e abra no navegador.">
+  <style>
+    :root{
+      --bg1: #0f172a; /* dark navy */
+      --bg2: #0b1220;
+      --accent: linear-gradient(135deg,#7c3aed,#06b6d4);
+      --card: rgba(255,255,255,0.05);
+      --glass: rgba(255,255,255,0.04);
+      --glass-2: rgba(255,255,255,0.02);
+      --success:#10b981;
+      --danger:#ef4444;
+      --muted: rgba(255,255,255,0.6);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0;min-height:100%;
+      background:radial-gradient(1200px 600px at 10% 10%, rgba(124,58,237,0.12), transparent),
+                 radial-gradient(900px 500px at 90% 90%, rgba(6,182,212,0.08), transparent),
+                 linear-gradient(180deg,var(--bg1),var(--bg2));
+      color:#fff; -webkit-font-smoothing:antialiased; -moz-osx-font-smoothing:grayscale;
+      display:flex; align-items:center; justify-content:center; padding:24px;
+    }
+
+    .wrap{
+      width:100%; max-width:980px; display:grid; grid-template-columns: 1fr 420px; gap:28px; align-items:start;
+    }
+
+    .panel{
+      background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+      border-radius:16px; padding:22px; box-shadow: 0 8px 30px rgba(2,6,23,0.6); border: 1px solid rgba(255,255,255,0.04);
+    }
+
+    header.site-head{display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:8px}
+    header.site-head h1{font-size:20px; margin:0; letter-spacing:0.2px}
+    header.site-head p{margin:0; color:var(--muted); font-size:13px}
+
+    .game-area{display:flex; flex-direction:column; gap:18px}
+
+    .scoreboard{display:flex; gap:12px; align-items:center}
+    .score{
+      background:linear-gradient(180deg, rgba(255,255,255,0.03), rgba(255,255,255,0.02));
+      padding:10px 14px; border-radius:12px; min-width:110px; text-align:center;
+      border: 1px solid rgba(255,255,255,0.03)
+    }
+    .score .num{font-size:24px; font-weight:700}
+    .score .label{font-size:12px; color:var(--muted)}
+
+    .arena{
+      background:linear-gradient(180deg, rgba(255,255,255,0.015), rgba(255,255,255,0.01));
+      padding:18px; border-radius:12px; display:flex; gap:12px; align-items:center; justify-content:space-between;
+    }
+
+    .choice-block{flex:1; display:flex; flex-direction:column; gap:12px; align-items:center}
+    .you, .computer{width:100%; display:flex; flex-direction:column; gap:8px; align-items:center}
+    .label-small{font-size:13px; color:var(--muted)}
+
+    .thumb{width:120px; height:120px; border-radius:16px; display:flex; align-items:center; justify-content:center; font-size:42px; background:var(--glass); border:1px solid rgba(255,255,255,0.02)}
+
+    .controls{display:flex; gap:10px; flex-wrap:wrap}
+    .btn{appearance:none; border:0; padding:10px 14px; border-radius:12px; cursor:pointer; font-weight:600}
+    .btn-ghost{background:transparent; color:var(--muted); border:1px solid rgba(255,255,255,0.04)}
+
+    .choices{display:flex; gap:12px; justify-content:center; margin-top:6px}
+    .choice-btn{width:108px; height:108px; border-radius:16px; display:inline-flex; align-items:center; justify-content:center; flex-direction:column; gap:6px; cursor:pointer; transition:transform .18s cubic-bezier(.2,.9,.3,1), box-shadow .18s; border:1px solid rgba(255,255,255,0.03); background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01))}
+    .choice-btn:hover{transform:translateY(-6px); box-shadow:0 10px 30px rgba(2,6,23,0.6)}
+    .choice-btn.chosen{outline:3px solid rgba(124,58,237,0.18); transform:scale(1.04)}
+
+    .result-banner{display:flex; align-items:center; gap:12px; justify-content:center; padding:8px 12px; border-radius:12px; font-weight:700}
+    .result-win{background:linear-gradient(90deg, rgba(16,185,129,0.12), rgba(16,185,129,0.03)); color:var(--success); border:1px solid rgba(16,185,129,0.06)}
+    .result-lose{background:linear-gradient(90deg, rgba(239,68,68,0.08), rgba(239,68,68,0.02)); color:var(--danger); border:1px solid rgba(239,68,68,0.05)}
+    .result-draw{background:linear-gradient(90deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01)); color:var(--muted); border:1px solid rgba(255,255,255,0.02)}
+
+    .sidebar{position:sticky; top:24px}
+    .panel h3{margin:0 0 8px 0}
+    .settings{display:flex; flex-direction:column; gap:12px}
+    .range{width:100%}
+
+    footer.small{font-size:12px; color:var(--muted); text-align:center; margin-top:12px}
+
+    /* responsive */
+    @media(max-width:880px){
+      .wrap{grid-template-columns:1fr;}
+      .thumb{width:90px;height:90px;font-size:36px}
+      .choice-btn{width:86px;height:86px}
+    }
+
+    /* subtle animations */
+    .pulse{animation:pulse .9s ease both}
+    @keyframes pulse{0%{transform:scale(1)}50%{transform:scale(1.08)}100%{transform:scale(1)}}
+
+    .glow{box-shadow:0 8px 28px rgba(124,58,237,0.14);}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <main class="panel">
+      <header class="site-head">
+        <div>
+          <h1>Pedra • Papel • Tesoura</h1>
+          <p>Interface moderna, fácil de copiar e colar — jogue contra o computador.</p>
+        </div>
+        <div class="scoreboard">
+          <div class="score" title="Seu placar">
+            <div class="num" id="score-you">0</div>
+            <div class="label">Você</div>
+          </div>
+          <div class="score" title="Placar do computador">
+            <div class="num" id="score-computer">0</div>
+            <div class="label">Computador</div>
+          </div>
+        </div>
+      </header>
+
+      <section class="game-area">
+        <div class="arena">
+          <div class="choice-block you">
+            <div class="label-small">Sua escolha</div>
+            <div class="thumb" id="you-thumb">—</div>
+            <div class="label-small">Melhor de <span id="best-of-label">3</span></div>
+          </div>
+
+          <div style="flex:0 0 1px; height:80px; background:linear-gradient(180deg,rgba(255,255,255,0.02),transparent); width:1px;"></div>
+
+          <div class="choice-block computer">
+            <div class="label-small">Computador</div>
+            <div class="thumb" id="cpu-thumb">🤖</div>
+            <div class="label-small">Escolha aleatória</div>
+          </div>
+        </div>
+
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap">
+          <div class="controls">
+            <button class="btn btn-ghost" id="btn-reset">Reiniciar</button>
+            <button class="btn" id="btn-rules">Como jogar</button>
+          </div>
+          <div id="result" class="result-banner result-draw">Faça sua escolha</div>
+        </div>
+
+        <div class="choices" role="radiogroup" aria-label="Escolhas">
+          <button class="choice-btn" data-choice="rock" aria-checked="false">
+            <div style="font-size:34px">✊</div>
+            <div style="font-size:13px">Pedra</div>
+          </button>
+          <button class="choice-btn" data-choice="paper" aria-checked="false">
+            <div style="font-size:34px">✋</div>
+            <div style="font-size:13px">Papel</div>
+          </button>
+          <button class="choice-btn" data-choice="scissors" aria-checked="false">
+            <div style="font-size:34px">✌️</div>
+            <div style="font-size:13px">Tesoura</div>
+          </button>
+        </div>
+
+        <footer class="small">Dica: você também pode usar as teclas 1 (Pedra), 2 (Papel) e 3 (Tesoura).</footer>
+      </section>
+    </main>
+
+    <aside class="panel sidebar">
+      <h3>Configurações</h3>
+      <div class="settings">
+        <label>
+          Número de rounds (melhor de):
+          <input type="range" min="1" max="11" step="2" value="3" id="best-of" class="range">
+        </label>
+        <div style="display:flex; gap:8px; align-items:center; justify-content:space-between">
+          <div style="font-size:13px; color:var(--muted)">Modo automático:</div>
+          <label style="display:flex; gap:8px; align-items:center">
+            <input type="checkbox" id="auto-play"> <span style="font-size:13px">Jogar automaticamente</span>
+          </label>
+        </div>
+
+        <div style="display:flex; gap:8px; flex-direction:column">
+          <button class="btn" id="btn-simulate">Simular 100 partidas</button>
+          <button class="btn btn-ghost" id="btn-export">Exportar placar (JSON)</button>
+        </div>
+
+        <div style="background:var(--glass-2); padding:10px; border-radius:10px; font-size:13px; color:var(--muted)">
+          <strong>Modo rápido</strong>
+          <div style="font-size:12px; margin-top:6px">Clique em uma opção para jogar. Use os botões para reiniciar ou alterar configurações.</div>
+        </div>
+      </div>
+
+      <div style="height:12px"></div>
+      <h3>Sobre</h3>
+      <div style="font-size:13px; color:var(--muted)">Versão modernizada — código limpo e fácil de copiar. Quer outras melhorias (sons, IA, multiplayer)? Me diga!</div>
+    </aside>
+  </div>
+
+  <script>
+    (function(){
+      // estado
+      const choices = ['rock','paper','scissors'];
+      const emoji = {rock:'✊',paper:'✋',scissors:'✌️'};
+      let score = {you:0, computer:0};
+      let bestOf = 3;
+      let roundsToWin = Math.ceil(bestOf/2);
+      let autoPlay = false;
+
+      // elementos
+      const scoreYou = document.getElementById('score-you');
+      const scoreCpu = document.getElementById('score-computer');
+      const youThumb = document.getElementById('you-thumb');
+      const cpuThumb = document.getElementById('cpu-thumb');
+      const resultBanner = document.getElementById('result');
+      const choiceBtns = document.querySelectorAll('.choice-btn');
+      const btnReset = document.getElementById('btn-reset');
+      const bestOfRange = document.getElementById('best-of');
+      const bestOfLabel = document.getElementById('best-of-label');
+      const autoPlayCheckbox = document.getElementById('auto-play');
+      const btnSimulate = document.getElementById('btn-simulate');
+      const btnExport = document.getElementById('btn-export');
+      const btnRules = document.getElementById('btn-rules');
+
+      function setBestOf(n){ bestOf = n; roundsToWin = Math.ceil(n/2); bestOfLabel.textContent = n; }
+      setBestOf(Number(bestOfRange.value));
+
+      function cpuChoice(){
+        return choices[Math.floor(Math.random()*choices.length)];
+      }
+
+      function decide(a,b){
+        // a = you, b = cpu
+        if(a===b) return 'draw';
+        if((a==='rock'&&b==='scissors') || (a==='paper'&&b==='rock') || (a==='scissors'&&b==='paper')) return 'win';
+        return 'lose';
+      }
+
+      function updateScoreUI(){ scoreYou.textContent = score.you; scoreCpu.textContent = score.computer; }
+
+      function resetGame(){ score.you=0; score.computer=0; updateScoreUI(); youThumb.textContent='—'; cpuThumb.textContent='🤖'; resultBanner.textContent='Faça sua escolha'; resultBanner.className='result-banner result-draw'; choiceBtns.forEach(b=>{b.classList.remove('chosen') ; b.setAttribute('aria-checked','false')}); }
+
+      function finishIfNeeded(){
+        if(score.you >= roundsToWin || score.computer >= roundsToWin){
+          const winner = score.you > score.computer ? 'Você venceu a partida!' : 'Computador venceu a partida!';
+          resultBanner.textContent = winner;
+          resultBanner.className = 'result-banner ' + (score.you>score.computer ? 'result-win' : 'result-lose');
+          // add a glow
+          if(score.you>score.computer){ youThumb.classList.add('glow'); setTimeout(()=>youThumb.classList.remove('glow'), 2000);} else { cpuThumb.classList.add('glow'); setTimeout(()=>cpuThumb.classList.remove('glow'),2000);} 
+          return true;
+        }
+        return false;
+      }
+
+      function playRound(yourChoice){
+        if(finishIfNeeded()) return; // não jogar após terminar
+        const cpu = cpuChoice();
+        const res = decide(yourChoice, cpu);
+
+        // atualizar thumbs
+        youThumb.textContent = emoji[yourChoice];
+        cpuThumb.textContent = emoji[cpu];
+
+        // highlight chosen
+        choiceBtns.forEach(b=>{ b.classList.toggle('chosen', b.dataset.choice===yourChoice); b.setAttribute('aria-checked', b.dataset.choice===yourChoice)});
+
+        if(res==='win'){ score.you++; resultBanner.textContent='Você ganhou o round!'; resultBanner.className='result-banner result-win'; resultBanner.classList.add('pulse'); setTimeout(()=>resultBanner.classList.remove('pulse'),300); }
+        else if(res==='lose'){ score.computer++; resultBanner.textContent='Você perdeu o round.'; resultBanner.className='result-banner result-lose'; resultBanner.classList.add('pulse'); setTimeout(()=>resultBanner.classList.remove('pulse'),300); }
+        else{ resultBanner.textContent='Empate.'; resultBanner.className='result-banner result-draw'; resultBanner.classList.add('pulse'); setTimeout(()=>resultBanner.classList.remove('pulse'),300); }
+
+        updateScoreUI();
+
+        // se ainda não acabou e autoPlay on -> jogar automaticamente (apenas se autoPlay true and not finished)
+        const finished = finishIfNeeded();
+        if(autoPlay && !finished){
+          // delay curto para ver o resultado
+          setTimeout(()=>{
+            const next = choices[Math.floor(Math.random()*choices.length)];
+            playRound(next);
+          }, 380);
+        }
+      }
+
+      // ligar eventos
+      choiceBtns.forEach(btn=>{
+        btn.addEventListener('click', ()=> playRound(btn.dataset.choice));
+      });
+
+      btnReset.addEventListener('click', resetGame);
+
+      bestOfRange.addEventListener('input', (e)=>{ setBestOf(Number(e.target.value)); resetGame(); });
+
+      autoPlayCheckbox.addEventListener('change', (e)=>{ autoPlay = e.target.checked; if(autoPlay){ // inicia uma jogada automática
+          setTimeout(()=>{
+            if(!finishIfNeeded()) playRound(choices[Math.floor(Math.random()*choices.length)]);
+          }, 200);
+        }
+      });
+
+      btnSimulate.addEventListener('click', ()=>{
+        // simula 100 partidas rápidas e mostra resumo
+        const rounds = 100;
+        let wins=0, losses=0, draws=0;
+        for(let i=0;i<rounds;i++){
+          const a = choices[Math.floor(Math.random()*3)];
+          const b = choices[Math.floor(Math.random()*3)];
+          const r = decide(a,b);
+          if(r==='win') wins++; else if(r==='lose') losses++; else draws++;
+        }
+        alert(`Simulação de ${rounds} jogadas:\nVocê venceu: ${wins}\nPerdeu: ${losses}\nEmpates: ${draws}`);
+      });
+
+      btnExport.addEventListener('click', ()=>{
+        const data = {score, bestOf, roundsToWin, timestamp: new Date().toISOString()};
+        const blob = new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a'); a.href = url; a.download = 'placar-ppt.json'; a.click(); URL.revokeObjectURL(url);
+      });
+
+      btnRules.addEventListener('click', ()=>{
+        alert('Regras:\n\nPedra ganha de Tesoura.\nTesoura ganha de Papel.\nPapel ganha de Pedra.\n\nEscolha o número de rounds (melhor de). O primeiro a atingir maioria de vitórias vence a partida.');
+      });
+
+      // teclado: 1,2,3
+      window.addEventListener('keydown', (e)=>{
+        if(e.key==='1') playRound('rock');
+        if(e.key==='2') playRound('paper');
+        if(e.key==='3') playRound('scissors');
+        if(e.key.toLowerCase()==='r') resetGame();
+      });
+
+      // inicializa
+      resetGame();
+    })();
+  </script>
+</body>
+</html>
